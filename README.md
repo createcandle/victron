@@ -25,8 +25,11 @@ Bluetooth must be enabled on the Candle Controller.
 | Solar power | W |
 | Yield today | kWh |
 | Load current | A |
-| Charging | charge state as text (Off, Bulk, Absorption, Float, ...) |
-| Error | text |
+| Charge state | text (Off, Bulk, Absorption, Float, ...) |
+| Charging | yes/no: false when the charge state is Off, Low power or Fault, true otherwise |
+| Low power | yes/no: true when the charge state is Low power |
+| Error | yes/no: true when the charge state is Fault, or when the charger reports an error code |
+| Error message | text (No error, or a description of the error) |
 
 All properties are read-only.
 

@@ -338,12 +338,27 @@ class VictronDevice(Device):
             'unit': 'ampere',
             'multipleOf': 0.1,
         })
-        self.add('charging', {
-            'title': 'Charging',
+        self.add('charge_state', {
+            'title': 'Charge state',
             'type': 'string',
         })
-        self.add('charger_error', {
+        self.add('charging', {
+            'title': 'Charging',
+            'description': 'False when the charge state is Off, Low power or Fault, true otherwise',
+            'type': 'boolean',
+        })
+        self.add('low_power', {
+            'title': 'Low power',
+            'description': 'True when the charge state is Low power',
+            'type': 'boolean',
+        })
+        self.add('error', {
             'title': 'Error',
+            'description': 'True when the charge state is Fault, or when the charger reports an error code',
+            'type': 'boolean',
+        })
+        self.add('error_message', {
+            'title': 'Error message',
             'type': 'string',
         })
 

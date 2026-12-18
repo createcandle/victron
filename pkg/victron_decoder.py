@@ -177,8 +177,13 @@ def decode_solar_charger(data, key_hex):
     load_current = _read_bits(d, 80, 9)                     # 0.1 A
 
     return {
-        'charging': None if charge_state == 0xFF else CHARGE_STATES.get(charge_state, 'Unknown (' + str(charge_state) + ')'),
-        'charger_error': None if charger_error == 0xFF else CHARGER_ERRORS.get(charger_error, 'Error ' + str(charger_error)),
+        # False for Off (0), Low power (1) and Fault (2), true for every other state
+        'charging': None if charge_state == 0xFF else charge_state not in (0, 1, 2),
+        'low_power': None if charge_state == 0xFF else charge_state == 1,
+        # True when the charge state is Fault, or when the charger reports an error code
+        'error': None if (charge_state == 0xFF and charger_error == 0xFF) else (charge_state == 2 or charger_error not in (0, 0xFF)),
+        'charge_state': None if charge_state == 0xFF else CHARGE_STATES.get(charge_state, 'Unknown (' + str(charge_state) + ')'),
+        'error_message': None if charger_error == 0xFF else CHARGER_ERRORS.get(charger_error, 'Error ' + str(charger_error)),
         'battery_voltage': None if battery_voltage == 0x7FFF else round(battery_voltage / 100, 2),
         'battery_current': None if battery_current == 0x7FFF else round(battery_current / 10, 1),
         'yield_today': None if yield_today == 0xFFFF else round(yield_today / 100, 2),  # kWh
