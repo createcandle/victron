@@ -1,0 +1,66 @@
+{
+  "author": "Candle & Claude",
+  "description": "Shows the live values of a Victron Energy solar charger, read over Bluetooth",
+  "gateway_specific_settings": {
+    "webthings": {
+      "exec": "python3 {path}/main.py",
+      "primary_type": "adapter",
+      "strict_max_version": "*",
+      "strict_min_version": "1.1.0"
+    }
+  },
+  "homepage_url": "https://github.com/createcandle/victron",
+  "id": "victron",
+  "license": "MIT",
+  "manifest_version": 1,
+  "name": "Victron Energy",
+  "options": {
+    "default": {
+      "Bluetooth MAC address": "",
+      "Encryption key": "",
+      "Battery chemistry": "Lithium (LiFePO4)",
+      "Battery voltage": "12V",
+      "Debugging": false
+    },
+    "schema": {
+      "properties": {
+        "Bluetooth MAC address": {
+          "type": "string",
+          "description": "The Bluetooth address of your Victron device, for example AA:BB:CC:DD:EE:FF. You can find it in the VictronConnect app under Product info."
+        },
+        "Encryption key": {
+          "type": "string",
+          "description": "The 32 character 'Instant readout' encryption key. In the VictronConnect app, open the device, go to Product info, enable 'Instant readout via Bluetooth' and tap 'Show' next to 'Instant readout details'."
+        },
+        "Battery chemistry": {
+          "type": "string",
+          "description": "Used to give a rough estimate of the battery percentage, based on the battery voltage.",
+          "enum": [
+            "Lithium (LiFePO4)",
+            "Lead-acid (flooded)",
+            "AGM",
+            "Gel"
+          ]
+        },
+        "Battery voltage": {
+          "type": "string",
+          "description": "The nominal voltage of your battery bank. Used for the battery percentage estimate.",
+          "enum": [
+            "12V",
+            "24V",
+            "36V",
+            "48V"
+          ]
+        },
+        "Debugging": {
+          "type": "boolean",
+          "description": "Advanced. Prints the received values to the log."
+        }
+      },
+      "required": ["Bluetooth MAC address", "Encryption key"],
+      "type": "object"
+    }
+  },
+  "short_name": "victron",
+  "version": "0.0.1"
+}
