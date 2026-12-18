@@ -177,7 +177,7 @@ def decode_solar_charger(data, key_hex):
     load_current = _read_bits(d, 80, 9)                     # 0.1 A
 
     return {
-        'charge_state': None if charge_state == 0xFF else CHARGE_STATES.get(charge_state, 'Unknown (' + str(charge_state) + ')'),
+        'charging': None if charge_state == 0xFF else CHARGE_STATES.get(charge_state, 'Unknown (' + str(charge_state) + ')'),
         'charger_error': None if charger_error == 0xFF else CHARGER_ERRORS.get(charger_error, 'Error ' + str(charger_error)),
         'battery_voltage': None if battery_voltage == 0x7FFF else round(battery_voltage / 100, 2),
         'battery_current': None if battery_current == 0x7FFF else round(battery_current / 10, 1),

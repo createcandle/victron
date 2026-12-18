@@ -20,6 +20,8 @@
       "Encryption key": "",
       "Battery chemistry": "Lithium (LiFePO4)",
       "Battery voltage": "12V",
+      "Update interval": "1 minute",
+      "Disable smoothing": false,
       "Debugging": false
     },
     "schema": {
@@ -51,6 +53,25 @@
             "36V",
             "48V"
           ]
+        },
+        "Update interval": {
+          "type": "string",
+          "description": "How often the values of the thing are updated. The charger sends new values about every second, which can quickly fill up data logs.",
+          "enum": [
+            "Realtime",
+            "10 seconds",
+            "30 seconds",
+            "1 minute",
+            "2 minutes",
+            "5 minutes",
+            "10 minutes",
+            "30 minutes",
+            "Hourly"
+          ]
+        },
+        "Disable smoothing": {
+          "type": "boolean",
+          "description": "By default, the values shown are the average of everything received during the update interval. Enable this to show the latest received value instead. Has no effect when the update interval is Realtime."
         },
         "Debugging": {
           "type": "boolean",

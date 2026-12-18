@@ -19,16 +19,20 @@ Bluetooth must be enabled on the Candle Controller.
 
 | Property | Unit |
 |---|---|
-| Battery (estimate) | % |
+| Battery | % (estimate, see below) |
 | Battery voltage | V |
 | Battery current | A |
 | Solar power | W |
 | Yield today | kWh |
 | Load current | A |
-| Charge state | text (Off, Bulk, Absorption, Float, ...) |
+| Charging | charge state as text (Off, Bulk, Absorption, Float, ...) |
 | Error | text |
 
-All properties are read-only. If nothing has been received from the charger for 60 seconds, the thing is shown as disconnected.
+All properties are read-only.
+
+### Update interval and smoothing
+
+The charger sends new values about once a second. To keep data logs small, the **Update interval** setting (default: 1 minute) limits how often the thing is updated. During each interval the addon collects the incoming values, and at the end of it passes on their average. Voltage, currents and solar power are averaged. Charge state, error and yield today (a running total) always use the latest value. Check **Disable smoothing** to pass on the latest value instead of the average. With **Realtime**, every value is passed on as it arrives. The first values after the addon starts are always shown right away. If nothing has been received from the charger for 60 seconds, the thing is shown as disconnected.
 
 ### About the battery estimate
 

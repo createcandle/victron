@@ -31,6 +31,7 @@ from .victron_decoder import (
     normalize_mac,
     readout_type,
 )
+from .sampler import Sampler, DEFAULT_UPDATE_INTERVAL, parse_update_interval
 from .battery_estimate import CHEMISTRIES, DEFAULT_CHEMISTRY, estimate_percentage, parse_nominal_voltage
 
 
@@ -60,6 +61,8 @@ class VictronAdapter(Adapter):
         self.key = None
         self.chemistry = DEFAULT_CHEMISTRY
         self.nominal_voltage = 12
+        self.update_interval = parse_update_interval(DEFAULT_UPDATE_INTERVAL)
+        self.smoothing = True
 
         self.running = True
         self.last_seen = 0
@@ -68,6 +71,8 @@ class VictronAdapter(Adapter):
         self.connected = False
 
         self.add_from_config()
+
+        self.sampler = Sampler(self.update_interval, self.smoothing, self.update_values)
 
         if not self.mac or not self.key:
             # Nothing to do until the user fills in the settings. The addon is restarted automatically when they do.
@@ -118,6 +123,8 @@ class VictronAdapter(Adapter):
         if chemistry in CHEMISTRIES:
             self.chemistry = chemistry
         self.nominal_voltage = parse_nominal_voltage(config.get('Battery voltage', '12V'))
+        self.update_interval = parse_update_interval(config.get('Update interval', DEFAULT_UPDATE_INTERVAL))
+        self.smoothing = not bool(config.get('Disable smoothing', False))
 
         problems = []
         if raw_mac and not self.mac:
@@ -138,7 +145,8 @@ class VictronAdapter(Adapter):
         if self.DEBUG:
             # Never print the key itself
             print("Victron settings: mac=" + str(self.mac) + ", key set=" + str(self.key is not None) +
-                  ", chemistry=" + str(self.chemistry) + ", nominal voltage=" + str(self.nominal_voltage))
+                  ", chemistry=" + str(self.chemistry) + ", nominal voltage=" + str(self.nominal_voltage) +
+                  ", update interval=" + str(self.update_interval) + "s, smoothing=" + str(self.smoothing))
 
 
     #
@@ -201,18 +209,21 @@ class VictronAdapter(Adapter):
 
             self.last_seen = time.time()
             self.set_connected(True)
-            self.update_values(values)
+            if self.DEBUG:
+                print("Victron received: " + str(values))
+            self.sampler.add(values, time.monotonic())
 
         except Exception as ex:
             print("Victron: error handling advertisement: " + str(ex))
 
 
     def update_values(self, values):
-        if self.DEBUG:
-            print("Victron values: " + str(values))
+        """Passes values on to the controller. Called by the sampler, at most once per update interval."""
+        if self.DEBUG and self.update_interval > 0:
+            print("Victron publishing: " + str(values))
 
         values = dict(values)
-        values['battery_estimate'] = estimate_percentage(values.get('battery_voltage'), self.chemistry, self.nominal_voltage)
+        values['battery'] = estimate_percentage(values.get('battery_voltage'), self.chemistry, self.nominal_voltage)
 
         for name, value in values.items():
             if value is None:
@@ -229,9 +240,13 @@ class VictronAdapter(Adapter):
 
 
     def watchdog(self):
-        """Marks the thing as disconnected when the charger has not been heard from for a while."""
+        """Publishes values once per update interval, and marks the thing as disconnected when the charger has not been heard from for a while."""
         while self.running:
-            time.sleep(10)
+            time.sleep(1)
+            try:
+                self.sampler.tick(time.monotonic())
+            except Exception as ex:
+                print("Victron: error publishing values: " + str(ex))
             if self.connected and time.time() - self.last_seen > STALE_AFTER_SECONDS:
                 if self.DEBUG:
                     print("Victron: no data received for " + str(STALE_AFTER_SECONDS) + " seconds")
@@ -281,9 +296,9 @@ class VictronDevice(Device):
 
         nominal = str(adapter.nominal_voltage) + "V " + adapter.chemistry
 
-        self.add('battery_estimate', {
+        self.add('battery', {
             '@type': 'LevelProperty',
-            'title': 'Battery (estimate)',
+            'title': 'Battery',
             'description': 'Rough estimate based on voltage only, for a ' + nominal + ' battery. Reads high while charging.',
             'type': 'integer',
             'unit': 'percent',
@@ -323,8 +338,8 @@ class VictronDevice(Device):
             'unit': 'ampere',
             'multipleOf': 0.1,
         })
-        self.add('charge_state', {
-            'title': 'Charge state',
+        self.add('charging', {
+            'title': 'Charging',
             'type': 'string',
         })
         self.add('charger_error', {
